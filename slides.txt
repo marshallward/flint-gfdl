@@ -1,0 +1,761 @@
+=====
+Flint
+=====
+
+:subtitle: Exploring MOM6 from the command line
+:authors: Marshall Ward
+:title-authors: **Marshall Ward**
+:affiliations: NOAA Geophysical Fluid Dynamics Laboratory
+:kicker: GFDL
+:preface:
+   Start in the root of a MOM6 checkout. The examples use revision
+   a90e165cf in Flint's samples/mom6. Put the native executable on
+   PATH first. The slides carry the output if we skip the live demo.
+
+
+What is Flint?
+==============
+
+A command-line tool for reading and maintaining Fortran, written in Fortran.
+
+.. code:: command
+
+   $ flint --help
+
+.. container:: preservation-table
+
+   .. list-table::
+
+      * - **Explore**
+        - ``index`` · ``outline`` · ``find`` · ``uses`` · ``calls`` · ``callers``
+      * - **Inspect**
+        - ``macros`` · ``lexemes`` · ``tag``
+      * - **Maintain**
+        - ``format`` · ``docs``
+
+We can explore MOM6 without building it.
+
+.. container:: notes
+
+   Show the actual help. This is a selection grouped by task.
+   The standalone CLI reads fixed and free form directly. No need to
+   build MOM6, install Python or maintain an index database. Run
+   flint COMMAND --help for examples. The optional APIs come at the end.
+
+
+How big is MOM6?
+================
+
+.. code:: command
+
+   $ flint index src/
+
+.. raw:: html
+
+   <div class="counts">
+     <div><strong>247</strong>files</div>
+     <div><strong>247,007</strong>lines</div>
+     <div><strong>2,081</strong>subroutines</div>
+     <div><strong>594</strong>functions</div>
+   </div>
+
+.. code:: command
+
+   $ V=src/parameterizations/lateral/MOM_hor_visc.F90
+   $ flint index "$V"
+
+Horizontal viscosity: **4,377 lines** and **3,418 statements**.
+
+.. container:: notes
+
+   Run both commands. A statement can span several lines, and comments
+   and blank lines count toward file length. The default includes both
+   sides of preprocessor conditionals. Counts depend on the revision.
+
+
+Where is horizontal viscosity computed?
+=======================================
+
+.. code:: command
+
+   $ flint outline "$V"
+
+.. code:: text
+
+   src/parameterizations/lateral/MOM_hor_visc.F90
+      6  module MOM_hor_visc
+     43  ├── type hor_visc_CS
+    277  ├── subroutine horizontal_viscosity
+    336  ├── subroutine horizontal_viscosity_block
+   2156  ├── subroutine hor_visc_Leith_grad
+         ...
+   2782  ├── subroutine hor_visc_init
+         ...
+
+Where would you look for the effect of changing ``SMAG_LAP_CONST``?
+
+.. container:: notes
+
+   V is the shell variable from the previous slide. Show the full outline
+   live. The line numbers let you jump to a definition in the editor.
+   Remember hor_visc_CS for the Python demo.
+
+
+Where does the work happen?
+===========================
+
+.. code:: command
+
+   $ flint calls horizontal_viscosity src/
+
+.. code:: text
+
+   MOM_hor_visc::horizontal_viscosity
+   └── MOM_hor_visc::horizontal_viscosity_block
+
+.. code:: command
+
+   $ flint uses horizontal_viscosity_block src/
+
+.. code:: text
+
+   MOM_hor_visc::horizontal_viscosity [call]  …/MOM_hor_visc.F90:330
+
+The call is on line **330**. The block routine starts at **336**.
+
+.. container:: notes
+
+   Read each pair as module and procedure. The first routine is a short
+   wrapper. The block routine spans roughly 1,800 lines. Paths and output
+   are shortened throughout the demo.
+
+
+Follow a call backwards
+=======================
+
+.. code:: command
+
+   $ flint callers horizontal_viscosity_block --depth 2 src/
+
+.. code:: text
+
+   MOM_hor_visc::horizontal_viscosity_block
+   └── MOM_hor_visc::horizontal_viscosity
+       ├── MOM_dynamics_split_RK2::step_MOM_dyn_split_RK2
+       ├── MOM_dynamics_split_RK2::initialize_dyn_split_RK2
+       ├── MOM_dynamics_split_RK2b::step_MOM_dyn_split_RK2b
+       ├── MOM_dynamics_unsplit::step_MOM_dyn_unsplit
+       └── MOM_dynamics_unsplit_RK2::step_MOM_dyn_unsplit_RK2
+
+A change to horizontal viscosity could affect several time steppers.
+
+.. container:: notes
+
+   Start at the kernel and work outwards. Point out the initialization
+   call. The graph shows possible paths. We need additional evidence to
+   identify which path a particular run took.
+
+
+Where does the parameter go?
+============================
+
+.. code:: command
+
+   $ flint find SMAG_LAP_CONST src/
+
+.. code:: fortran
+
+   2815  real :: Smag_Lap_const
+   2940  call get_param(..., "SMAG_LAP_CONST", Smag_Lap_const, &
+         ...
+   3388  if (CS%Smagorinsky_Kh) CS%Laplac2_const_xx(i,j) = &
+                                  Smag_Lap_const * grid_sp_h2
+   3408  if (CS%Smagorinsky_Kh) CS%Laplac2_const_xy(I,J) = &
+                                  Smag_Lap_const * grid_sp_q2
+
+One input sets two grid-dependent factors. **What enables them?**
+
+.. container:: notes
+
+   Flint matches identifiers regardless of case. The match on line 2940
+   is the variable after the quoted parameter. Strings and comments are
+   skipped. The assignments are wrapped here for readability. Follow the
+   h-point factor, Laplac2_const_xx.
+
+
+I turned it on. Is it active?
+=============================
+
+.. code:: command
+
+   $ flint find 'CS%Smagorinsky_Kh' -C 3 "$V"
+
+.. code:: fortran
+
+   call get_param(param_file, mdl, "SMAGORINSKY_KH", CS%Smagorinsky_Kh, &
+        "If true, use a Smagorinsky nonlinear eddy viscosity.", &
+        default=.false., do_not_log=.not.CS%Laplacian)
+   if (.not.CS%Laplacian) CS%Smagorinsky_Kh = .false.
+
+With ``LAPLACIAN`` off, MOM6 resets ``SMAGORINSKY_KH`` to **false**.
+
+.. container:: notes
+
+   Stop at lines 2936–2939 in hor_visc_init. The fourth line changes the
+   value just read. This applies to the Laplacian contribution. The
+   biharmonic Smagorinsky option has its own switch.
+
+
+What does Flint see?
+====================
+
+.. code:: command
+
+   $ flint tag --tree --types -L 2939 "$V"
+
+.. code:: text
+
+   if (.not.CS%Laplacian) CS%Smagorinsky_Kh = .false.
+     condition
+     └── not : logical
+         └── component : logical
+             ├── CS : type(hor_visc_CS)
+             └── Laplacian : logical
+     rhs
+     └── .false. : logical
+
+Flint identifies the condition, the control structure and the type of its component.
+
+.. container:: notes
+
+   The line range controls the display. Flint read surrounding
+   declarations to infer types. Tree output is experimental and inference
+   is partial. The actual value depends on the run.
+
+
+What sets the h-point factor?
+=============================
+
+.. code:: command
+
+   $ flint tag --dependencies -L 3388 "$V"
+
+.. code:: text
+
+   Laplac2_const_xx <- base:CS condition:Smagorinsky_Kh
+                       base:CS selector:i selector:j
+                       value:Smag_Lap_const value:grid_sp_h2
+
+.. code:: command
+
+   $ flint tag --tree --types -L 3388 "$V"
+
+.. code:: text
+
+     rhs
+     └── mul : real
+         ├── Smag_Lap_const : real
+         └── grid_sp_h2 : real
+
+.. container:: notes
+
+   The first result is wrapped and the second shows the right-hand side
+   only. Separate the switch and array indices from the numerical inputs.
+   Multiply the nondimensional parameter by a squared grid length. We
+   still need an inverse time to get viscosity.
+
+
+Does a larger coefficient change Kh?
+====================================
+
+.. code:: command
+
+   $ flint find 'CS%Laplac2_const_xx' -C 7 "$V"
+
+.. code:: fortran
+
+   ! One h-point, Smagorinsky enabled (simplified)
+   if (CS%add_LES_viscosity) then
+     Kh = Kh + CS%Laplac2_const_xx * Shear_mag
+   else
+     Kh = max(Kh, CS%Laplac2_const_xx * Shear_mag)
+   endif
+
+For an existing **100 m²/s** and a contribution of **30 m²/s**:
+
+**100 m²/s** by default · **130 m²/s** with ``ADD_LES_VISCOSITY``
+
+.. container:: notes
+
+   At lines 1061–1071 assume Smagorinsky_Kh is true. Indices, enabling
+   tests and Leith terms are omitted. This is one update at one h-point,
+   before later changes. Try doubling the contribution to 60: the maximum
+   still gives 100, while the sum gives 160. Show the default at 2972
+   with flint find 'CS%add_LES_viscosity' -C 3 "$V".
+
+
+Preview a formatting change
+===========================
+
+.. code:: command
+
+   $ flint format --only operator-spacing --diff "$V"
+
+.. code:: diff
+
+   --- src/parameterizations/lateral/MOM_hor_visc.F90
+   +++ src/parameterizations/lateral/MOM_hor_visc.F90
+   ...
+   -      grid_sp_h3 = grid_sp_h2*sqrt(grid_sp_h2)
+   +      grid_sp_h3 = grid_sp_h2 * sqrt(grid_sp_h2)
+   ...
+
+.. code:: command
+
+   $ flint format --explain operator-spacing
+
+``--diff`` leaves the source untouched. ``--write`` applies fixes.
+
+.. container:: notes
+
+   Search the diff for grid_sp_h3, next to line 3388. Diff exits
+   with status 1 when it finds issues. Use --list-rules to see checks.
+   Some rules are diagnostic only. Formatting is for free-form files.
+
+
+Fixed-form Fortran: loop or assignment?
+========================================
+
+.. code:: command
+
+   $ flint tag legacy.f
+
+.. code:: text
+
+   P│       PROGRAM LEGACY
+   C│       DO 10 I = 1,10
+   C│    10 CONTINUE
+   E│       DO 10 I = 1.10
+   P│       END
+
+.. code:: command
+
+   $ flint find DO10I legacy.f
+
+.. code:: text
+
+   legacy.f:4:7:       DO 10 I = 1.10
+
+``1,10`` starts a loop. With ``1.10``, the variable is **DO10I**.
+
+.. container:: history
+
+   `Fred Webb <https://catless.ncl.ac.uk/Risks/9/54#subj1.1>`_ recalled a colleague finding this typo in a Project Mercury orbit calculation in 1963.
+
+.. container:: notes
+
+   Webb recalled that the results were close but fell short of the
+   required accuracy. He credited his office mate with finding the typo.
+   The account concerns Mercury; the link to Mariner 1 is unsupported.
+
+   From the MOM6 root, use pushd ~/presentations/flint-gfdl and
+   show legacy.f. Ask which line changes the value of I. Fixed form
+   allows blanks inside identifiers, so the period turns this into
+   DO10I = 1.10. C marks a construct and E an executable statement.
+   Run flint tag --tree --compact legacy.f to see the loop bounds
+   and assignment separately, then popd to return to MOM6.
+   Flint selects fixed form from .f and can analyze mixed source trees.
+   Use --fixed-form to override the extension. The default statement
+   field is columns 7–72. Formatting is limited to free-form files.
+
+
+Generate a module reference
+===========================
+
+.. code:: command
+
+   $ flint docs generate --markup doxygen --call-graphs dot \
+     -I src/framework -I config_src/memory/dynamic_symmetric \
+     -o reference/ src/parameterizations/lateral/
+
+.. container:: preservation-table
+
+   .. list-table::
+
+      * - **Page**
+        - ``reference/mom_hor_visc.rst``
+      * - **Routine**
+        - ``horizontal_viscosity_block``
+      * - **From the comments**
+        - Calculates the acceleration due to the horizontal viscosity using an explicit k-block size.
+      * - **Called by**
+        - ``MOM_hor_visc::horizontal_viscosity``
+
+.. container:: notes
+
+   Docs preprocesses the source, so include paths matter. Use a fresh
+   output directory: matching pages are replaced. Open the generated
+   reStructuredText and search for Called by. The command also writes
+   Graphviz DOT files. Try flint macros "$V" to see the
+   preprocessor names behind the memory choices.
+
+
+How Flint reads one statement
+==============================
+
+.. code:: fortran
+
+   CS%Laplac2_const_xx(i,j) = Smag_Lap_const * grid_sp_h2
+
+.. container:: preservation-table
+
+   .. list-table::
+
+      * - **Recognize**
+        - An assignment inside ``hor_visc_init``.
+      * - **Parse**
+        - A reference with two arguments on the left, a product on the right.
+      * - **Bind**
+        - The declaration in ``hor_visc_CS`` identifies ``Laplac2_const_xx`` as an array.
+      * - **Infer**
+        - The array has two dimensions. The selected element is a real scalar.
+      * - **Effects**
+        - Read ``i``, ``j`` and both factors. Write one array element.
+
+.. container:: notes
+
+   Return to MOM_hor_visc.F90:3388. Only the assignment is shown.
+   The full line also reads Smagorinsky_Kh to decide whether to execute
+   it. Ask how we know the parentheses denote subscripts. Parsing alone
+   leaves that question open; the declaration supplies the evidence.
+   Inference can refine a binding, and some questions remain unresolved.
+   The API stages are described in docs/grammar.rst. To see the results::
+
+      flint tag --tree --types --access -L 3388 "$V"
+
+   Point out reference[data], rank=2, the real element and the read
+   and write labels. These are potential accesses, not an execution trace.
+
+
+Who else exposes this analysis?
+===============================
+
+.. container:: preservation-table
+
+   .. list-table::
+
+      * - **Roslyn**
+        - C# and Visual Basic
+        - A custom check can ask which method a call selects.
+      * - **rust-analyzer**
+        - Rust
+        - An editor can show the inferred type of a local variable.
+      * - **Clang LibTooling**
+        - C and C++
+        - A refactoring tool can find calls to a particular function.
+      * - **Flint**
+        - Fortran
+        - A MOM6 checker can trace an array reference back to its declared bounds.
+
+Which checks would you write for your model?
+
+.. container:: notes
+
+   The common idea is to reuse language analysis for another tool.
+   Roslyn exposes compiler APIs, rust-analyzer serves editor requests,
+   and Clang provides libraries for standalone tools. These projects
+   differ in scope and architecture. We will use Flint's Fortran API
+   to separate the language rules from a MOM6 grid convention.
+
+   `Roslyn semantic analysis <https://learn.microsoft.com/en-us/dotnet/csharp/roslyn-sdk/get-started/semantic-analysis>`_ ·
+   `rust-analyzer <https://rust-analyzer.github.io/book/>`_ ·
+   `Clang LibTooling <https://clang.llvm.org/docs/LibTooling.html>`_
+
+
+The Fortran API
+===============
+
+Reproduce one count from ``flint index``.
+
+.. code:: fortran
+
+   use flint_source, only: source_file, metrics
+   type(source_file) :: file
+   type(metrics) :: stats
+   logical :: ok
+
+   call file%load('src/parameterizations/lateral/MOM_hor_visc.F90', ok)
+   if (.not. ok) error stop
+   call file%statistics(stats, extended=.true.)
+   print '(i0,a)', stats%statements, ' statements'
+
+**3418 statements**
+
+.. container:: notes
+
+   The experimental native frontend is available to Fortran programs.
+   The complete program is count.f90 alongside the slides. From the
+   Flint root run make frontend, then gfortran -fopenmp -Ibuild
+   ~/presentations/flint-gfdl/count.f90 build/libflint_frontend.a -o count.
+   Run the executable from the MOM6 root.
+
+
+Fortran API: Should this be i or I?
+===================================
+
+Fortran treats ``i`` and ``I`` as the same variable. MOM6 uses case to show grid location.
+
+.. code:: fortran
+
+   ! MOM_dynamics_unsplit.F90:218
+   real, dimension(SZIB_(G),SZJ_(G),SZK_(GV)), intent(inout) :: uhtr
+
+   ! Line 305
+   uhtr(i,j,k) = uhtr(i,j,k) + 0.5*dt*uh(i,j,k)
+
+.. code:: text
+
+   305:12: uhtr dimension 1: saw i, expected I (Ijk bounds at ...:218)
+
+**Flint** finds the declaration. **index_case** infers ``uhtr(I,j,k)`` from its bounds.
+
+.. container:: notes
+
+   This is a standalone Fortran program in examples/index_case.f90.
+   Ask which index denotes a cell face. The first dimension uses
+   ``SZIB_`` for the zonal face, so the convention is uppercase I.
+   The loop at line 304 already uses I. Each reference is checked
+   separately because a single loop can mix u(I,j,k) and h(i,j,k).
+   The API resolves each reference and locates its declaration::
+
+      call idx%expression(s,list%items(k),tree,facts,binding,resolve_data=.true.)
+      call idx%declaration(binding(r),owner,t)
+
+   From the Flint root::
+
+      make build/index_case
+      build/index_case -I samples/mom6/src/framework \
+        -I samples/mom6/config_src/memory/dynamic_symmetric \
+        samples/mom6/src/core/MOM_dynamics_unsplit.F90
+
+   The checker reports candidates for review and leaves files alone.
+   Extra storage can resemble a staggered dimension. For example, the
+   viscosity routine shares some work arrays between h and q points.
+   A case mismatch alone does not change the numerical result.
+
+
+The Python API
+==============
+
+Which components of ``hor_visc_CS`` mention Smagorinsky?
+
+.. code:: python
+
+   import flint
+
+   headers = ["src/framework", "config_src/memory/dynamic_symmetric"]
+   path = "src/parameterizations/lateral/MOM_hor_visc.F90"
+   project = flint.parse(path, includes=headers)
+
+   for module in project.modules:
+       for dtype in module.derived_types:
+           for v in dtype.variables:
+               if "smag" in v.name.lower():
+                   print(dtype.name, v.name)
+
+.. code:: text
+
+   hor_visc_CS Smagorinsky_Kh
+   hor_visc_CS Smagorinsky_Ah
+
+.. container:: notes
+
+   This is a separate optional Python implementation. Install with
+   python -m pip install ./python from the Flint root. Run components.py
+   from the MOM6 root. These names reflect this header configuration.
+   We started with the outline and now have objects we can query.
+   What would you like to measure across the whole model?
+
+
+Flint as a tool for AI agents
+=============================
+
+“Rename the local coefficient to ``C_smag_h``. Keep old input files working.”
+
+.. code:: command
+
+   $ flint find Smag_Lap_const src/
+
+One declaration, one parameter read and two assignments in ``hor_visc_init``.
+
+.. code:: diff
+
+   - call get_param(param_file, mdl, "SMAG_LAP_CONST", Smag_Lap_const, &
+   + call get_param(param_file, mdl, "SMAG_LAP_CONST", C_smag_h, &
+
+The agent proposes the edit. **How would we check it?**
+
+.. container:: notes
+
+   This is a proposed transformation. Flint gives an agent the same
+   search and inspection tools we just used. The matches are candidates:
+   check the type and scope at each site and look for name collisions.
+   The slide shows one line of the proposed patch. Keep the quoted name
+   unchanged so existing parameter files still select the same branch.
+   Review the full diff, rebuild and compare answers with Smagorinsky_Kh on and
+   off. No rename was applied to MOM6.
+
+
+Could Flint become a compiler?
+===============================
+
+.. code:: fortran
+
+   CS%Laplac2_const_xx(i,j) = Smag_Lap_const * grid_sp_h2
+
+.. container:: preservation-table
+
+   .. list-table::
+
+      * - **Flint today**
+        - Identify the array indices and the two real factors.
+      * - **A fuller front end**
+        - Resolve types, kinds and procedure calls across the program.
+      * - **Code generation**
+        - Compute the array address, multiply and store the result.
+
+Could we connect Flint to an existing compiler back end?
+
+.. container:: notes
+
+   Return to line 3388, with the guard omitted. The expression tree captures part of
+   the work a compiler front end does. A compiler needs much more
+   complete language coverage, diagnostics and a way to express each
+   operation in an intermediate representation. An existing back end
+   could then target a CPU or GPU. This is a question for discussion,
+   not a roadmap commitment. Flint does not generate machine code.
+
+
+Why not trace every path?
+=========================
+
+.. code:: fortran
+
+   if (use_advection) call advect(state)
+   if (use_diffusion) call diffuse(state)
+   if (use_mixing)    call mix(state)
+
+.. raw:: html
+
+   <div class="counts">
+     <div><strong>8</strong>paths for 3 switches</div>
+     <div><strong>1,024</strong>for 10</div>
+     <div><strong>1 billion+</strong>for 30</div>
+   </div>
+
+To ask **what might change**, we can merge the possible writes after each ``IF``.
+
+.. container:: notes
+
+   Think of the switch we followed through horizontal viscosity. Now
+   imagine 30 independent switches. One run takes one path. Across all
+   settings, each extra switch doubles the number of paths, assuming
+   every call returns. This is a sketch, not a count of MOM6 configurations.
+
+   For a list of fields that might change, keep the union of the writes
+   from both branches. We lose which combinations occur together.
+   The down arrow gives two more examples: running out of memory and
+   trying to decide whether a call returns.
+
+
+How much memory can a call chain use?
+-------------------------------------
+
+Each routine writes one distinct module variable and calls the next.
+
+.. code:: text
+
+   Call chain           Possible writes, including callees
+   p1 → p2 → p3 → p4    p1:  g1  g2  g3  g4
+                        p2:      g2  g3  g4
+                        p3:          g3  g4
+                        p4:              g4
+
+Four writes give **10 entries**. At 10,000 routines we get **50,005,000**.
+
+Could we share the lists or follow calls only when someone asks?
+
+.. container:: notes
+
+   Read the triangle from the bottom up. The last routine writes g4.
+   Its caller writes g3 and inherits the write to g4, and so on.
+   Storing every list separately costs n(n+1)/2 entries, even without
+   branches or recursion. This is memory used by the analyser.
+
+   Flint's procedure summaries can accumulate these storage effects
+   today. The count is for a hypothetical chain, not a measurement of
+   MOM6. Sharing and on-demand traversal are possible improvements.
+
+
+Will we ever reach the write?
+-----------------------------
+
+.. code:: fortran
+
+   call iterate_until_converged(state)
+   write (*,*) state%temperature
+
+Even with the full source, no analyser can decide for **every** possible
+routine and input whether the call returns.
+
+**What Flint could report:** The write is reachable if the call returns.
+Convergence is unknown.
+
+.. container:: notes
+
+   A specific solver might have a provable iteration bound. The general
+   question is the halting problem: put an arbitrary computation inside
+   the routine and return when it finishes.
+
+   Flint can still finish its own analysis. For example, its current
+   procedure summaries add possible effects until no new facts appear.
+   There are finitely many storage objects and effect flags in that
+   analysis, even for mutually recursive calls. Reaching that fixed
+   point tells us nothing by itself about convergence of the solver.
+
+
+What should Flint tell us?
+==========================
+
+.. container:: preservation-table
+
+   .. list-table::
+
+      * - **What do we know?**
+        - A larger Smagorinsky contribution can leave Kh unchanged.
+      * - **How do we know it?**
+        - The default is a maximum. With Kh at 100 m²/s, raising the contribution from 30 to 60 leaves Kh at 100.
+      * - **Where in the source does that knowledge come from?**
+        - ``MOM_hor_visc.F90``: the update at lines 1061–1068 and the default at 2972–2975.
+      * - **What prevents us from knowing more?**
+        - For this run, we need the active settings and the values at that grid point.
+
+`github.com/marshallward/flint <https://github.com/marshallward/flint>`_
+
+.. container:: notes
+
+   Compilers have spent decades getting very good at answering the
+   first question. Anyone who has followed a compiler diagnostic back
+   to a declaration has also seen how useful the next two can be.
+
+   Here is the opportunity for Flint. For every significant result,
+   make it easy to inspect the reasoning, jump to the evidence and see
+   what information is missing. Today we assembled this answer by
+   following several commands and reading the code. Making that trail
+   part of the result itself is a design goal.
+
+   In this example we hold the incoming Kh fixed at 100 and double
+   the contribution from 30 to 60. This is one update with the
+   Smagorinsky term enabled. The numbers are illustrative. To find
+   out what happened in an experiment, check its parameter record
+   and inspect the fields at the relevant point and time.

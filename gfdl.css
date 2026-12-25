@@ -1,0 +1,714 @@
+/*
+ * GFDL theme for reveal.js. Nearly identical to the `black.css` theme.
+ */
+@import url(../../dist/theme/fonts/source-sans-pro/source-sans-pro.css);
+section.has-light-background, section.has-light-background h1, section.has-light-background h2, section.has-light-background h3, section.has-light-background h4, section.has-light-background h5, section.has-light-background h6 {
+  color: #222; }
+
+/*********************************************
+ * GLOBAL STYLES
+ *********************************************/
+body {
+  background: #222;
+  background-color: #222; }
+
+.reveal {
+  font-family: "Source Sans Pro", Helvetica, sans-serif;
+  font-size: 38px;
+  font-weight: normal;
+  color: #fff; }
+
+::selection {
+  color: #fff;
+  background: #bee4fd;
+  text-shadow: none; }
+
+.reveal .slides > section,
+.reveal .slides > section > section {
+  line-height: 1.3;
+  font-weight: inherit; }
+
+.reveal-viewport {
+  background-color: #25325f
+}
+
+/*********************************************
+ * HEADERS
+ *********************************************/
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4,
+.reveal h5,
+.reveal h6 {
+  margin: 0 0 20px 0;
+  color: #fff;
+  font-family: "Source Sans Pro", Helvetica, sans-serif;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: normal;
+  text-transform: uppercase;
+  text-shadow: none;
+  word-wrap: break-word; }
+
+.reveal h1 {
+  font-size: 2.0em; }
+
+.reveal h2 {
+  font-size: 1.6em; }
+
+.reveal h3 {
+  font-size: 1.3em; }
+
+.reveal h4 {
+  font-size: 1em; }
+
+.reveal h1 {
+  text-shadow: none; }
+
+/*********************************************
+ * TITLE SLIDE
+ *********************************************/
+.reveal #title-slide {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 74vh;
+  padding: 7vh 7vw;
+  position: relative;
+  overflow: visible;
+  text-align: left;
+}
+
+.reveal #title-slide::before {
+  content: "";
+  position: absolute;
+  inset: -45vh -34vw auto auto;
+  width: 56vw;
+  height: 150vh;
+  background: linear-gradient(155deg, rgba(66, 175, 250, 0.26), rgba(66, 175, 250, 0));
+  transform: skewX(-14deg);
+  pointer-events: none;
+}
+
+.reveal #title-slide .title-card {
+  position: relative;
+  z-index: 1;
+  max-width: 70%;
+  padding-left: 0.8em;
+  border-left: 0.16em solid #42affa;
+}
+
+.reveal #title-slide .title-kicker {
+  margin: 0 0 0.7em 0;
+  color: #8dcffc;
+  font-size: 0.55em;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.reveal #title-slide h1.title {
+  margin: 0;
+  font-size: 2.75em;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+
+.reveal #title-slide .subtitle {
+  max-width: 14em;
+  margin-top: 0.8em;
+  color: #fff;
+  font-size: 1.1em;
+}
+
+.reveal #title-slide .title-meta {
+  align-self: flex-end;
+  position: relative;
+  z-index: 1;
+  max-width: 75%;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.48em;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.reveal #title-slide .title-meta p,
+.reveal #title-slide .title-meta div {
+  margin: 0;
+}
+
+.reveal #title-slide .author ul {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: right;
+}
+
+.reveal #title-slide .author li {
+  display: inline;
+  margin: 0;
+}
+
+.reveal #title-slide .author li:not(:last-child)::after {
+  content: ", ";
+}
+
+@media (max-width: 800px) {
+  .reveal #title-slide {
+    min-height: 78vh;
+    padding: 6vh 6vw;
+  }
+
+  .reveal #title-slide .title-card {
+    max-width: 92%;
+  }
+
+  .reveal #title-slide h1.title {
+    font-size: 2.1em;
+  }
+
+  .reveal #title-slide .title-meta {
+    max-width: 88%;
+  }
+}
+
+/*********************************************
+ * OTHER
+ *********************************************/
+.reveal p {
+  margin: 20px 0;
+  line-height: 1.3; }
+
+/* Ensure certain elements are never larger than the slide itself */
+.reveal img,
+.reveal video,
+.reveal iframe {
+  max-width: 95%;
+  max-height: 95%; }
+
+.reveal strong,
+.reveal b {
+  font-weight: bold; }
+
+.reveal em {
+  font-style: italic; }
+
+.reveal ol,
+.reveal dl,
+.reveal ul {
+  display: inline-block;
+  text-align: left;
+  margin: 0 0 0 1em; }
+
+.reveal ol {
+  list-style-type: decimal; }
+
+.reveal ul {
+  list-style-type: disc; }
+
+.reveal ul ul {
+  list-style-type: square; }
+
+.reveal ul ul ul {
+  list-style-type: circle; }
+
+.reveal ul ul,
+.reveal ul ol,
+.reveal ol ol,
+.reveal ol ul {
+  display: block;
+  margin-left: 40px; }
+
+.reveal dt {
+  font-weight: bold; }
+
+.reveal dd {
+  margin-left: 40px; }
+
+.reveal q,
+.reveal blockquote {
+  quotes: none; }
+
+.reveal blockquote {
+  display: block;
+  position: relative;
+  width: 70%;
+  margin: 20px auto;
+  padding: 5px;
+  font-style: italic;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0px 0px 2px rgba(0, 0, 0, 0.2); }
+
+.reveal blockquote p:first-child,
+.reveal blockquote p:last-child {
+  display: inline-block; }
+
+.reveal q {
+  font-style: italic; }
+
+.reveal pre {
+  display: block;
+  position: relative;
+  width: 90%;
+  margin: 20px auto;
+  text-align: left;
+  font-size: 0.55em;
+  font-family: monospace;
+  line-height: 1.2em;
+  word-wrap: break-word;
+  box-shadow: 0px 0px 6px rgba(0, 0, 0, 0.3); }
+
+.reveal code {
+  font-family: monospace;
+}
+
+.reveal pre code {
+  display: block;
+  padding: 5px;
+  overflow: auto;
+  max-height: 400px;
+  word-wrap: normal;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.reveal table {
+  margin: auto;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.reveal table th {
+  font-weight: bold; }
+
+.reveal table th,
+.reveal table td {
+  text-align: left;
+  padding: 0.2em 0.5em 0.2em 0.5em;
+  border-bottom: 1px solid;
+}
+
+.reveal table th[align="center"],
+.reveal table td[align="center"] {
+  text-align: center; }
+
+.reveal table th[align="right"],
+.reveal table td[align="right"] {
+  text-align: right; }
+
+.reveal table tr:last-child td {
+  border-bottom: none; }
+
+.reveal sup {
+  vertical-align: super; }
+
+.reveal sub {
+  vertical-align: sub; }
+
+.reveal small {
+  display: inline-block;
+  font-size: 0.6em;
+  line-height: 1.2em;
+  vertical-align: top; }
+
+.reveal small * {
+  vertical-align: top; }
+
+/*********************************************
+ * LINKS
+ *********************************************/
+.reveal a {
+  /*color: #42affa;*/
+  color: #fff;
+  text-decoration: none; -webkit-transition: color 0.15s ease;
+  -moz-transition: color 0.15s ease;
+  transition: color 0.15s ease; }
+
+.reveal a:link {
+  color: #fff;
+  text-shadow: none;
+  border: none; }
+
+.reveal a:visited {
+  color: #fff;
+  text-shadow: none;
+  border: none; }
+
+.reveal a:hover {
+  color: #8dcffc;
+  text-shadow: none;
+  border: none; }
+
+.reveal .roll span:after {
+  color: #fff;
+  background: #068de9; }
+
+/*********************************************
+ * IMAGES
+ *********************************************/
+.reveal section img {
+  /*
+  margin: 15px 0px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 4px solid #fff;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.15); }
+   */
+}
+
+.reveal section video {
+   margin: 15px 0px;
+   background: transparent;
+   border: 0;
+   box-shadow: none; }
+
+.reveal section img.plain {
+  border: 0;
+  box-shadow: none; }
+
+.reveal section img.float {
+  margin: 15px 0px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 4px solid #fff;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+  float: left;
+}
+
+.reveal a img {
+  -webkit-transition: all 0.15s linear;
+  -moz-transition: all 0.15s linear;
+  transition: all 0.15s linear; }
+
+.reveal a:hover img {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #42affa;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.55); }
+
+/*********************************************
+ * NAVIGATION CONTROLS
+ *********************************************/
+.reveal .controls .navigate-left,
+.reveal .controls .navigate-left.enabled {
+  border-right-color: #42affa; }
+
+.reveal .controls .navigate-right,
+.reveal .controls .navigate-right.enabled {
+  border-left-color: #42affa; }
+
+.reveal .controls .navigate-up,
+.reveal .controls .navigate-up.enabled {
+  border-bottom-color: #42affa; }
+
+.reveal .controls .navigate-down,
+.reveal .controls .navigate-down.enabled {
+  border-top-color: #42affa; }
+
+.reveal .controls .navigate-left.enabled:hover {
+  border-right-color: #8dcffc; }
+
+.reveal .controls .navigate-right.enabled:hover {
+  border-left-color: #8dcffc; }
+
+.reveal .controls .navigate-up.enabled:hover {
+  border-bottom-color: #8dcffc; }
+
+.reveal .controls .navigate-down.enabled:hover {
+  border-top-color: #8dcffc; }
+
+/*********************************************
+ * PROGRESS BAR
+ *********************************************/
+.reveal .progress {
+  background: rgba(0, 0, 0, 0.2); }
+
+.reveal .progress span {
+  background: #42affa;
+  -webkit-transition: width 800ms cubic-bezier(0.26, 0.86, 0.44, 0.985);
+  -moz-transition: width 800ms cubic-bezier(0.26, 0.86, 0.44, 0.985);
+   transition: width 800ms cubic-bezier(0.26, 0.86, 0.44, 0.985); }
+
+/* Fixed slide coordinates also keep the title stable in PDF exports. */
+.reveal #title-slide {
+  min-height: 620px;
+  padding: 55px 65px;
+  justify-content: center;
+  gap: 22px;
+}
+.reveal #title-slide .title-card { max-width: 95%; }
+.reveal #title-slide h1.title { font-size: 2.2em; }
+.reveal #title-slide .subtitle {
+  max-width: none;
+  font-size: 1.4em;
+  line-height: 1.05;
+}
+.reveal #title-slide .title-meta {
+  align-self: flex-start;
+  max-width: 100%;
+  font-size: 0.62em;
+  text-align: left;
+}
+.reveal #title-slide .title-meta .affiliations {
+  margin-top: 12px;
+  font-size: 0.8em;
+  line-height: 1.45;
+}
+.reveal #title-slide .title-meta .author strong { color: #fff; }
+.reveal #title-slide .title-ocean {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  margin: 16px 0 0;
+  border: 0;
+  border-radius: 5px;
+  box-shadow: none;
+  background: none;
+}
+.reveal h2 { font-size: 1.35em; }
+.reveal section:not(.deck-title) > h1 { font-size: 1.45em; }
+.reveal table { font-size: 0.83em; }
+.reveal section img { object-fit: contain; }
+.reveal .slides section .notes { display: none; }
+
+/* Connect the model's scientific use to the GPU-porting constraints. */
+.reveal .mom6-intro {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
+  margin: 26px 0;
+}
+.reveal .mom6-intro-picture video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 360px;
+  margin: 0;
+  object-fit: contain;
+}
+.reveal .mom6-intro-picture p { margin: 8px 0; font-size: 0.7em; }
+
+/* Poster-style arithmetic diagrams on light panels. */
+.reveal .repro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  text-align: left;
+}
+.reveal .repro-card {
+  background: #fff;
+  color: #15394a;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-size: 0.61em;
+}
+.reveal .repro-card p { margin: 4px 0; }
+.reveal .repro-expression,
+.reveal .repro-reduction {
+  height: 130px;
+  margin: 8px 0;
+  text-align: center;
+}
+.reveal .repro-input { color: #087e8b; font-size: 1.2em; }
+.reveal .repro-expression {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.reveal .repro-arrows {
+  display: block;
+  width: 100%;
+  height: 28px;
+  fill: none;
+  stroke: #087e8b;
+  stroke-width: 1.5;
+}
+.reveal .repro-amber { stroke: #b26020; }
+.reveal .repro-branches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.reveal .repro-rounding { font-size: 0.8em; margin-top: 4px; }
+.reveal .repro-reduction {
+  display: grid;
+  grid-template-columns: 1fr 18px 1.25fr 18px 1.2fr;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8em;
+}
+.reveal .repro-reduction-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.reveal .repro-reduction-arrow,
+.reveal .repro-reduction-stage strong { color: #087e8b; }
+.reveal .repro-bin-row {
+  display: grid;
+  grid-template-columns: 25px repeat(3, 35px);
+  gap: 3px;
+  align-items: center;
+}
+.reveal .repro-bin-cell {
+  border: 1px solid #087e8b;
+  background: #edf5f6;
+  line-height: 1.15;
+  padding: 1px 0;
+}
+.reveal .repro-bin-weights { font-size: 0.75em; margin-bottom: 5px; }
+.reveal .repro-bin-stack-rows {
+  display: grid;
+  gap: 2px;
+  font-size: 0.9em;
+  line-height: 1.1;
+}
+.reveal .repro-bin-stack { gap: 4px; }
+.reveal .repro-reduction-stage code { white-space: nowrap; font-size: 0.9em; }
+.reveal .repro-card > p:last-child {
+  color: #52636b;
+  font-size: 0.86em;
+}
+.reveal .repro-math-flow,
+.reveal .repro-fma-flow {
+  display: block;
+  width: 100%;
+  height: 130px;
+  margin: 8px 0;
+}
+
+/* Set the preservation requirements apart from the surrounding prose. */
+.reveal .preservation-table table {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  padding: 12px 20px;
+  margin: 24px auto;
+}
+.reveal .preservation-table td {
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.reveal .preservation-table tr:last-child td {
+  border-bottom: 0;
+}
+.reveal .preservation-table td:first-child {
+  color: #f5ca83;
+}
+
+/* Solver overview: GTC poster schematics, sized for a single talk slide. */
+.reveal .solver-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0 auto 20px;
+  max-width: 1200px;
+}
+.reveal .solver-card { font-size: 0.68em; }
+.reveal .solver-card img {
+  width: 100%;
+  max-width: 100%;
+  height: 190px;
+}
+.reveal .solver-card p { margin: 8px 0; }
+.reveal .solver-ocean { font-size: 0.7em; }
+.reveal .solver-ocean p { margin: 4px 0; }
+.reveal .solver-ocean img {
+  width: auto;
+  height: 150px;
+  background: #edf5f6;
+  border-radius: 8px;
+}
+.reveal .solver-ocean object {
+  width: 256px;
+  height: 150px;
+  background: #edf5f6;
+  border-radius: 8px;
+}
+.reveal .solver-intro .solver-ocean {
+  margin: 30px auto 0;
+}
+.reveal .solver-intro .solver-ocean object {
+  width: 768px;
+  height: 450px;
+}
+.reveal .solver-branches {
+  display: block;
+  width: 100%;
+  max-width: 1200px;
+  height: 48px;
+  margin: 0 auto;
+}
+
+/* One loop pattern per slide: geometry beside the source expressing it. */
+.reveal .loop-pattern {
+  display: grid;
+  grid-template-columns: 44% minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  margin: 28px 0;
+}
+.reveal .loop-pattern-figure img { width: 100%; max-width: 100%; }
+.reveal .loop-pattern-code { text-align: left; font-size: 0.78em; }
+.reveal .loop-pattern-code pre {
+  width: 100%;
+  font-size: 0.82em;
+  line-height: 1.4;
+  margin: 24px 0;
+}
+.reveal .loop-pattern-code pre code { padding: 14px; }
+.reveal .block-traversal {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 24px;
+}
+.reveal .block-traversal object {
+  width: 100%;
+  height: 460px;
+  border: 0;
+}
+.reveal .block-traversal .loop-pattern-code pre {
+  width: max-content;
+  font-size: 0.69em;
+  line-height: 1.2;
+}
+.reveal .block-traversal pre code { max-height: none; }
+
+/* Flint walkthrough */
+.reveal .counts {
+  display: flex; align-items: center; justify-content: space-evenly;
+  margin: 70px auto; color: #8dcffc;
+}
+.reveal .counts strong { display: block; color: #f5ca83; font-size: 1.85em; }
+.reveal .slides pre { font-size: 26px; line-height: 1.32; width: 92%; }
+.reveal .slides pre code { padding: 18px 28px; max-height: none; }
+.reveal .slides pre.text code { background: #131e36; color: #edf5ff; }
+.reveal .slides pre.command {
+  box-sizing: border-box;
+  border-left: 5px solid #42affa;
+  font-size: 28px;
+  margin: 20px auto;
+}
+.reveal .slides pre.command code {
+  padding: 12px 23px;
+  background: #081222;
+  color: white;
+}
+.reveal .slides pre.command code span { color: inherit; }
+.reveal .preservation-table table { width: 94%; }
+.reveal .preservation-table td:first-child { white-space: nowrap; }
+.reveal #the-python-api > p { font-size: .84em; }
+.reveal #the-python-api pre { font-size: 24px; line-height: 1.21; }
+.reveal #fortran-api-should-this-be-i-or-i h1 { text-transform: none; }
+.reveal .history p { font-size: 25px; margin: 12px auto 0; }
+.reveal .history a { color: #fff; text-decoration: underline; }
+.reveal #what-should-flint-tell-us td:first-child { width: 38%; white-space: normal; }
+.reveal #what-should-flint-tell-us td { vertical-align: middle; }
+.reveal #what-should-flint-tell-us table { font-size: 30px; }

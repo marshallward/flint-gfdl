@@ -1,0 +1,9 @@
+/index.html
+/public/
+/reveal.js/
+/live/xterm/
+/media/
+/img/title_equator.png
+__pycache__/
+*.pyc
+/.venv/

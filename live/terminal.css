@@ -1,0 +1,37 @@
+/* Keep the bottom corners clear of Reveal's controls and slide number. */
+.reveal .slides section.live-demo {
+  padding: 0 0 108px;
+}
+@media (max-height: 800px) {
+  .reveal:has(.slides .live-demo.present) .controls {
+    scale: .75;
+    transform-origin: bottom right;
+  }
+}
+.reveal .live-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 28px;
+  margin-bottom: 16px;
+}
+.reveal .live-label strong { color: #8dcffc; }
+.reveal .live-label button {
+  cursor: pointer;
+  color: white;
+  background: #131e36;
+  border: 1px solid #8dcffc;
+  border-radius: 5px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 23px;
+}
+.reveal .live-screen {
+  background: #081222;
+  border-left: 5px solid #42affa;
+  padding: 14px 22px;
+  min-height: 504px;
+  text-align: left;
+}
+.reveal .live-screen .xterm { line-height: normal; }
+.reveal .live-screen .xterm-rows > div { white-space: pre; }

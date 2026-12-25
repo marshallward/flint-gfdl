@@ -28,6 +28,15 @@ reveal.js/css/theme/gfdl.css: gfdl.css | reveal.js/dist/reveal.js
 serve: index.html
 	python3 -m http.server 8000 --bind 127.0.0.1
 
+# Publish only the static presentation. Keep the local shell out of the site.
+.PHONY: site
+site: index.html img/bg_gfdl.jpg
+	mkdir -p public/flint-gfdl/img public/flint-gfdl/reveal.js/css/theme
+	cp index.html public/flint-gfdl/
+	cp img/bg_gfdl.jpg public/flint-gfdl/img/
+	cp -R reveal.js/dist reveal.js/plugin reveal.js/LICENSE public/flint-gfdl/reveal.js/
+	cp reveal.js/css/theme/gfdl.css public/flint-gfdl/reveal.js/css/theme/
+
 LIVE_ENV ?= $(HOME)/.cache/flint-gfdl/live-env
 FLINT_ROOT ?= $(HOME)/python/flint
 .PHONY: live live-setup

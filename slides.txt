@@ -37,10 +37,10 @@ We can explore MOM6 without building it.
 
 .. container:: notes
 
-   Show the actual help. This is a selection grouped by task.
-   The standalone CLI reads fixed and free form directly. No need to
-   build MOM6, install Python or maintain an index database. Run
-   flint COMMAND --help for examples. The optional APIs come at the end.
+   Show the actual help. This is a selection grouped by task.  The standalone
+   CLI reads fixed and free form directly. No need to build MOM6, install
+   Python or maintain an index database. Run flint COMMAND --help for examples.
+   The optional APIs come at the end.
 
 
 How big is MOM6?

@@ -28,6 +28,7 @@ def sandbox():
         "--symlink", "usr/lib", "/lib64", "--proc", "/proc", "--dev", "/dev",
         "--tmpfs", "/tmp", "--dir", "/home/demo",
         "--ro-bind", str(ROOT / "build/flint"), "/tools/flint",
+        "--ro-bind", str(ROOT / "completions/flint.bash"), "/tools/flint.bash",
         "--ro-bind", str(MOM / "src"), "/MOM6/src",
         "--ro-bind", str(MOM / "config_src/memory"), "/MOM6/config_src/memory",
         "--ro-bind", str(DECK / "legacy.f"), "/MOM6/legacy.f",
@@ -36,7 +37,7 @@ def sandbox():
         "--setenv", "LANG", "C.UTF-8", "--setenv", "OMP_NUM_THREADS", "4",
         "--setenv", "V", "src/parameterizations/lateral/MOM_hor_visc.F90",
         "--setenv", "PS1", r"\[\e[1;36m\]MOM6\[\e[0m\] $ ",
-        "/usr/bin/setsid", "-c", "/bin/bash", "--noprofile", "--norc", "-i",
+        "/usr/bin/setsid", "-c", "/bin/bash", "--noprofile", "--rcfile", "/tools/flint.bash", "-i",
     ]
 
 

@@ -7,6 +7,8 @@ Stop the server with Ctrl+C in the launching terminal after the talk.
 - **Right** skips the demo. **Down** on a Flint command slide opens Bash.
 - Type the command yourself. **Up/Down** browse history inside Bash.
   **Ctrl+L** clears the screen. **Esc** or the Return button goes back.
+- **Tab** completes Flint commands, options and paths using the checkout's
+  `completions/flint.bash`. Try `flint out` followed by **Tab**.
 - One shell persists across demos in a tab. Reload for a fresh session.
   The shell starts in `/MOM6` with `$V` set to the viscosity file and
   `legacy.f` available directly. The `reference/` directory is disposable.

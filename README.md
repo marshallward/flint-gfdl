@@ -18,15 +18,10 @@ Run `make site` and `python3 -m http.server 8000 --bind 127.0.0.1 --directory pu
 to preview http://127.0.0.1:8000/flint-gfdl/. This build contains the slides
 (including speaker notes), background and Reveal.js. It excludes the live terminal.
 
-The GitHub Actions workflow publishes to https://www.marshallward.org/flint-gfdl/
-on pushes to `main` or manual runs on `main`. Before the first push:
+In this repository's **Settings → Pages → Build and deployment**, set
+**Source** to **GitHub Actions**. Publishing directly from the `main` branch
+renders the README because `index.html` is generated during the build.
 
-1. Create the presentation repository on GitHub.
-2. Add a dedicated SSH public key to `marshallward/marshallward.github.io`
-   under **Settings → Deploy keys**, with write access. This permission covers
-   the entire website repository. Protect the presentation's `main` branch.
-3. Store its private key as the `PAGES_DEPLOY_KEY` Actions secret in the
-   presentation repository. Keep the key out of Git.
-
-The workflow writes to `flint-gfdl/` on the website's `master` branch.
-It preserves existing files, so remove obsolete assets separately if needed.
+Pushes to `main` and manual workflow runs on `main` publish the contents of
+`public/flint-gfdl/` to https://www.marshallward.org/flint-gfdl/. GitHub
+Pages supplies the project URL prefix. No separate deploy key is needed.

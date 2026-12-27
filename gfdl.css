@@ -682,6 +682,20 @@ body {
 .reveal .block-traversal pre code { max-height: none; }
 
 /* Flint walkthrough */
+.reveal .command-guide {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1.3fr 1fr;
+  width: 92%;
+  margin: 24px auto;
+  background: #101f39;
+  text-align: left;
+}
+.reveal .command-guide > div { padding: 14px 26px 18px; }
+.reveal .command-guide > div + div { border-left: 2px solid #52647d; }
+.reveal .command-guide p { margin: 0 0 8px; font-size: 34px; }
+.reveal .command-guide strong { color: #f5ca83; }
+.reveal .command-guide .line-block { color: white; font: 30px/1.35 monospace; }
+.reveal .command-guide code { font: inherit; color: inherit; }
 .reveal .counts {
   display: flex; align-items: center; justify-content: space-evenly;
   margin: 70px auto; color: #8dcffc;
@@ -712,3 +726,6 @@ body {
 .reveal #what-should-flint-tell-us td:first-child { width: 38%; white-space: normal; }
 .reveal #what-should-flint-tell-us td { vertical-align: middle; }
 .reveal #what-should-flint-tell-us table { font-size: 30px; }
+.reveal .visc-flow { display: block; width: 92%; margin: 14px auto; }
+.reveal #where-does-nkk-change > p,
+.reveal #what-depends-on-this-module > p { font-size: .86em; }

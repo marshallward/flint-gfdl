@@ -22,16 +22,44 @@ A command-line tool for reading and maintaining Fortran, written in Fortran.
 
    $ flint --help
 
-.. container:: preservation-table
+.. container:: command-guide
 
-   .. list-table::
+   .. container::
 
-      * - **Explore**
-        - ``index`` · ``outline`` · ``find`` · ``uses`` · ``calls`` · ``callers``
-      * - **Inspect**
-        - ``macros`` · ``lexemes`` · ``tag``
-      * - **Maintain**
-        - ``format`` · ``docs``
+      **Explore**
+
+      | ``index``
+      | ``outline``
+      | ``find``
+      | ``uses``
+      | ``calls``
+      | ``callers``
+
+   .. container::
+
+      **Inspect**
+
+      | ``symbols``
+      | ``imports``
+      | ``procedures``
+      | ``tag``
+      | ``effects``
+
+   .. container::
+
+      **Analyze**
+
+      | ``complexity``
+      | ``cfg``
+      | ``coupling``
+      | ``dependencies``
+
+   .. container::
+
+      **Maintain**
+
+      | ``format``
+      | ``docs``
 
 We can explore MOM6 without building it.
 
@@ -154,6 +182,167 @@ A change to horizontal viscosity could affect several time steppers.
    Start at the kernel and work outwards. Point out the initialization
    call. The graph shows possible paths. We need additional evidence to
    identify which path a particular run took.
+
+
+Where are the decisions?
+========================
+
+.. code:: command
+
+   $ H=config_src/memory/dynamic_symmetric
+   $ flint complexity -I "$H" -I src/framework "$V"
+
+.. code:: text
+
+   Cyclomatic  Nesting  Statements  Procedure
+          674        9        1793  horizontal_viscosity_block
+          155        5         623  hor_visc_init
+          ...      ...         ...
+            2        1          26  horizontal_viscosity
+
+The wrapper scores **2**: one for entry and one for its single ``IF``.
+
+.. container:: notes
+
+   New in the development build. H selects the dynamic symmetric memory
+   headers; V is the viscosity file. Both variables are set in the live
+   terminal. Output omits module prefixes, locations and other procedures.
+   Flint counts decisions in the active source, including controlled loops.
+   Nesting is the maximum depth. Statements include declarations. This is
+   a way to choose where to look, not a timing or test coverage measurement.
+   Start with the small wrapper. The block routine alone has 1,297 graph
+   nodes in this configuration.
+
+
+Which path sets the block size?
+===============================
+
+.. code:: command
+
+   $ flint cfg horizontal_viscosity -I "$H" src/
+
+.. raw:: html
+
+   <svg class="visc-flow" viewBox="0 0 1160 325" role="img"
+        aria-label="Control-flow graph. Entry leads to a test of nkk. If zero, use the full column. Both branches call horizontal_viscosity_block, then exit.">
+     <defs>
+       <marker id="flow-tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+         <path d="M0 0 L8 4 L0 8 Z" fill="#8dcffc"/>
+       </marker>
+     </defs>
+     <g stroke="#8dcffc" stroke-width="3" fill="none" marker-end="url(#flow-tip)">
+       <path d="M107 208 H167"/>
+       <path d="M340 148 V58 H501"/>
+       <path d="M727 58 H880 V161"/>
+       <path d="M513 208 H675"/>
+       <path d="M1060 208 H1094"/>
+     </g>
+     <g fill="#101f39" stroke="#8dcffc" stroke-width="2">
+       <rect x="170" y="148" width="343" height="120" rx="10"/>
+       <rect x="504" y="15" width="223" height="86" rx="10"/>
+       <rect x="678" y="164" width="382" height="88" rx="10"/>
+     </g>
+     <g fill="white" text-anchor="middle" font-family="monospace" font-size="24">
+       <text x="341" y="197">nkk = CS%nkblock</text>
+       <text x="341" y="235">nkk == 0 ?</text>
+       <text x="615" y="68">nkk = GV%ke</text>
+       <text x="869" y="217">horizontal_viscosity_block</text>
+     </g>
+     <g fill="#f5ca83" font-size="26" text-anchor="middle">
+       <text x="417" y="46">Yes</text><text x="590" y="192">No</text>
+       <text x="60" y="216">Entry</text><text x="1128" y="216">Exit</text>
+     </g>
+     <g fill="#b9ddfa" font-size="23" text-anchor="middle">
+       <text x="341" y="301">B2 · Lines 327–328</text>
+       <text x="615" y="132">B3 · Line 328</text>
+       <text x="869" y="285">B4 · Line 330</text>
+     </g>
+   </svg>
+
+Set ``HORVISC_NKBLOCK`` to **0** to use the full vertical column.
+
+.. container:: notes
+
+   A control-flow graph (CFG) follows execution within one procedure.
+   The earlier call tree showed us the caller and callee. Here we can
+   see what happens before the call. Line 328 is a single-line IF:
+   the test and assignment share one source line but occupy separate
+   blocks. Both paths reach the same call. The value zero is special;
+   the default is one (MOM_hor_visc.F90:2864–2867).
+
+   This is a redraw of the five blocks and five edges from flint cfg.
+   Add --dot for Graphviz or --json for the source locations and edges.
+   The graph describes possible transfers. It does not evaluate the
+   condition or trace a particular experiment.
+
+
+Where must the branches meet?
+-----------------------------
+
+.. code:: command
+
+   $ flint cfg horizontal_viscosity --dominators -I "$H" src/
+
+.. code:: text
+
+   Block    idom   ipdom  First action
+      B1       -      B2  entry
+      B2      B1      B4  327: nkk = CS % nkblock
+      B3      B2      B4  328: nkk = GV % ke
+      B4      B2      B5  330: call horizontal_viscosity_block (...)
+      B5      B4       -  exit
+
+**B2 → B4:** Every path from the test to exit reaches the call.
+
+**B3** sets the full column size. Only one branch needs it.
+
+.. container:: notes
+
+   Read the table in two directions. B2 is the immediate dominator of
+   B4: every path from entry to the call passes the test. B4 is the
+   immediate post-dominator of B2: it is the first block that all
+   paths from the test to exit share. Ask where to put a diagnostic
+   that must see the final block size in either case.
+
+   The table lists the first action in each block. Post-dominance
+   considers paths to the synthetic exit; it cannot prove termination.
+   An unresolved jump on a reachable path can prevent either answer.
+
+
+Can this error message ever appear?
+===================================
+
+.. code:: command
+
+   $ flint cfg --unreachable -I "$H" src/
+
+.. code:: text
+
+   src/ALE/MOM_regridding.F90:2216: unreachable code in
+   MOM_regridding::adjust_interface_motion (B20): call MOM_error ...
+
+.. code:: fortran
+
+   if (h_new<0.) then
+     write(0,*) ...
+     stop 'Still did not work!'
+     call MOM_error(FATAL, ...)
+   endif
+
+The negative branch stops. The other branch skips the call.
+
+.. container:: notes
+
+   One of four reports on this MOM6 revision and header configuration.
+   Show the actual lines with sed -n '2211,2218p' src/ALE/MOM_regridding.F90.
+   We can say the MOM_error call here has no path from entry. We cannot
+   tell whether a negative thickness ever occurred or which diagnostic
+   the authors intended to keep. Treat this as a review candidate.
+
+   To inspect the graph run flint cfg adjust_interface_motion -I "$H" src/.
+   A reachable jump to an unknown target can leave reachability unknown.
+   Flint suppresses uncertain findings and warns. Conversely, a path in
+   the graph may have conditions that no real experiment satisfies.
 
 
 Where does the parameter go?
@@ -435,6 +624,104 @@ How Flint reads one statement
 
    Point out reference[data], rank=2, the real element and the read
    and write labels. These are potential accesses, not an execution trace.
+
+
+Where does nkk change?
+----------------------
+
+.. code:: command
+
+   $ flint symbols "$V" | grep '::nkk '
+
+.. code:: text
+
+   324  variable  horizontal_viscosity::nkk        integer
+   361  dummy     horizontal_viscosity_block::nkk  integer, intent(in)
+
+.. code:: command
+
+   $ flint effects "$V" | grep ':328:'
+
+.. code:: text
+
+   read nkk, define nkk [guarded], read ke [guarded]  gaps: implicit
+
+The wrapper tests ``nkk`` every time. Only the zero case overwrites it.
+
+.. container:: notes
+
+   This optional sequence revisits the control-flow graph. The first
+   output shows selected fields. The wrapper owns a local variable;
+   the block routine receives an input argument. The second output
+   describes the IF statement, with the file and scope omitted.
+   A guarded effect depends on a condition. The gap flag means some
+   implicit effects remain unaccounted for. These events describe
+   possible operations, not their execution order.
+
+
+What looks unused?
+------------------
+
+.. code:: command
+
+   $ flint imports --unused "$V"
+   $ flint procedures --unused -I "$H" src/
+   $ flint procedures --unused-arguments -I "$H" src/
+
+.. container:: preservation-table
+
+   .. list-table::
+
+      * - **Import**
+        - ``AGRID`` from ``MOM_domains`` in the viscosity module
+      * - **Public procedure**
+        - No known consumer of ``check_grid_column`` in the selected tree
+      * - **Argument**
+        - ``G`` in ``ALE_register_diags``, position 2
+
+Could an external caller or a different build still need it?
+
+.. container:: notes
+
+   These are three review candidates, one per command. The single-file
+   import check marks the provider unavailable. The procedure search
+   cannot see callers in projects we did not supply. An argument can
+   be required by an interface even if the routine never reads it.
+   To show signatures without filtering, try flint procedures "$V".
+
+
+What depends on this module?
+----------------------------
+
+.. code:: command
+
+   $ flint coupling -I "$H" src/
+
+.. code:: text
+
+   Fan-in  Fan-out   Total-in  Total-out   Module or file
+      146        5        169         10   mom_grid
+        4       19          5        107   mom_hor_visc
+
+Four modules use ``MOM_hor_visc`` directly. Another depends on it indirectly.
+
+.. code:: command
+
+   $ flint dependencies --make src/framework/posix.F90
+
+.. code:: text
+
+   posix.o: src/framework/posix.h
+
+.. container:: notes
+
+   Two selected rows. Fan-in counts direct consumers; fan-out counts
+   direct dependencies. Totals include indirect links. Coupling warns
+   about unresolved providers such as NetCDF and treats them as external.
+   These are compilation relationships, independent of how often a
+   procedure executes. The last command shows a Make prerequisite
+   from an included header. Dependencies requires providers or explicit
+   --external names for non-intrinsic modules. Both commands offer JSON.
 
 
 Who else exposes this analysis?

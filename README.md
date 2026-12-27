@@ -12,6 +12,11 @@ The examples use MOM6 revision `a90e165cf` from the
 [Flint](https://github.com/marshallward/flint) checkout. The slides
 include the command output so the static deck needs neither checkout.
 
+The control-flow and project analysis examples use the development
+version of Flint after 0.1.0. In the static deck, press **Down** on
+“Which path sets the block size?” for dominators, or on “How Flint
+reads one statement” for effects, unused names and module dependencies.
+
 ## Web deployment
 
 Run `make site` and `python3 -m http.server 8000 --bind 127.0.0.1 --directory public`

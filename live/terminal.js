@@ -4,19 +4,23 @@
       new URLSearchParams(location.search).has('print-pdf')) return;
 
   const deck = document.querySelector('.reveal');
-  for (const slide of deck.querySelectorAll('.slides > section')) {
-    if (!slide.querySelector('pre.command') || slide.querySelector('section')) continue;
-    const stack = document.createElement('section');
+  for (const slide of deck.querySelectorAll('.slides section')) {
+    if (!slide.querySelector(':scope > pre.command')) continue;
     const demo = document.createElement('section');
     demo.className = 'live-demo';
     demo.id = slide.id + '-live';
     demo.innerHTML = `<div class="live-label"><strong>Live · MOM6</strong>
       <span></span><button type="button">Esc ↑ Return</button></div>
       <div class="live-screen"></div>`;
-    demo.querySelector('span').textContent = slide.querySelector('h1').textContent;
+    demo.querySelector('span').textContent = slide.querySelector('h1,h2').textContent;
     demo.querySelector('button').onclick = () => Reveal.up();
-    slide.replaceWith(stack);
-    stack.append(slide, demo);
+    if (slide.parentElement.classList.contains('slides')) {
+      const stack = document.createElement('section');
+      slide.replaceWith(stack);
+      stack.append(slide, demo);
+    } else {
+      slide.after(demo);
+    }
   }
 
   const host = document.createElement('div');
@@ -38,11 +42,16 @@
     term.onData(data => {
       if (socket.readyState === WebSocket.OPEN) socket.send(data);
     });
-    term.attachCustomKeyEventHandler(event => event.key !== 'Escape');
+    term.attachCustomKeyEventHandler(event => event.key !== 'Escape' &&
+      !(event.altKey && ['ArrowDown', 'ArrowUp'].includes(event.key)));
   }
   host.addEventListener('keydown', event => {
     event.stopPropagation();
-    if (event.key === 'Escape') {
+    if (event.altKey && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === 'ArrowDown') Reveal.down();
+      else Reveal.up();
+    } else if (event.key === 'Escape') {
       event.preventDefault();
       Reveal.up();
     }

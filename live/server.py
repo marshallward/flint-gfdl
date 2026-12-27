@@ -36,6 +36,7 @@ def sandbox():
         "--setenv", "PATH", "/tools:/usr/bin", "--setenv", "TERM", "xterm-256color",
         "--setenv", "LANG", "C.UTF-8", "--setenv", "OMP_NUM_THREADS", "4",
         "--setenv", "V", "src/parameterizations/lateral/MOM_hor_visc.F90",
+        "--setenv", "H", "config_src/memory/dynamic_symmetric",
         "--setenv", "PS1", r"\[\e[1;36m\]MOM6\[\e[0m\] $ ",
         "/usr/bin/setsid", "-c", "/bin/bash", "--noprofile", "--rcfile", "/tools/flint.bash", "-i",
     ]
